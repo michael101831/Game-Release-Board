@@ -1,8 +1,7 @@
-// Builds the upcoming-game list shared by the reminder job.
-// RAWG is the primary source (its ids match bookmarks made while the
-// site was talking to RAWG). When RAWG's origin times out — Cloudflare
-// 522s have been taking the whole API down — Steam's coming-soon search
-// fills the board so the job and the site still have dates to work with.
+// Builds the upcoming-game lists shared by the reminder job and the site.
+// RAWG ids match bookmarks made on the RAWG list. Steam's coming-soon
+// search fills the Steam list, and also covers the reminder job when
+// RAWG's origin times out.
 
 const LOOKAHEAD_DAYS = 180;
 const CATALOG_LIMIT = 40;
@@ -212,9 +211,9 @@ async function attachSteamGenres(games) {
 }
 
 async function fetchSteamSearchPage(start) {
-  const url = `https://store.steampowered.com/search/results/?query&start=${start}&count=20&sort_by=Released_ASC&filter=comingsoon&infinite=1&ignore_preferences=1&category1=998&cc=us&l=english`;
+  const url = `https://store.steampowered.com/search/results/?query&start=${start}&count=50&sort_by=Released_ASC&filter=comingsoon&infinite=1&ignore_preferences=1&category1=998&cc=us&l=english`;
   const res = await fetchOk(url, {
-    attempts: 2,
+    attempts: 3,
     timeout: 20000,
     headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' }
   });
@@ -228,40 +227,31 @@ async function fetchSteamGames() {
   const games = [];
   const seen = new Set();
   const perDate = new Map();
-  // Hundreds of games share each day. Step through the coming-soon list
-  // and keep a couple of titles from each date so the board covers the
-  // next few weeks instead of a single afternoon.
+  // Hundreds of games share each day, and Steam also lists long stretches
+  // with only a year, quarter, or month. Step through the coming-soon
+  // list and keep a couple of titles from each exact date so the board
+  // covers the next few months instead of stopping at the first vague
+  // stretch or a single afternoon.
   const MAX_PER_DATE = 2;
+  const PAGE_SIZE = 50;
   let start = 0;
-  let step = 80;
-  let lastDate = null;
-  let emptyPages = 0;
 
-  for (let request = 0; request < 30 && games.length < CATALOG_LIMIT && start < 8000; request++) {
-    const page = (await fetchSteamSearchPage(start)).filter((game) => game.date >= today && game.date <= end);
-    if (!page.length) {
-      emptyPages += 1;
-      if (emptyPages >= 4) break;
-      start += 250;
-      continue;
-    }
-    emptyPages = 0;
-    const pageDate = page[0].date;
-    let taken = 0;
+  for (let request = 0; request < 160 && games.length < CATALOG_LIMIT && start < 8000; request++) {
+    const parsed = await fetchSteamSearchPage(start);
+    const dated = parsed.filter((game) => game.date);
+    const page = dated.filter((game) => game.date >= today && game.date <= end);
     for (const game of page) {
+      if (games.length >= CATALOG_LIMIT) break;
       if (seen.has(game.id)) continue;
       const used = perDate.get(game.date) || 0;
       if (used >= MAX_PER_DATE) continue;
       seen.add(game.id);
       perDate.set(game.date, used + 1);
       games.push(game);
-      taken += 1;
-      if (taken >= MAX_PER_DATE || games.length >= CATALOG_LIMIT) break;
     }
-    step = pageDate === lastDate ? Math.min(step + 120, 500) : 80;
-    lastDate = pageDate;
-    if (pageDate >= end) break;
-    start += step;
+    if (dated.some((game) => game.date > end)) break;
+    start += page.length ? PAGE_SIZE : 200;
+    await new Promise((resolve) => setTimeout(resolve, 150));
   }
 
   await attachSteamGenres(games);

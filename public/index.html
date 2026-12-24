@@ -766,9 +766,9 @@ const db = getFirestore(firebaseApp);
 
 // ---------------------------------------------------------------
 // Game catalog. The list switch chooses Steam or RAWG. Steam comes from
-// the saved catalog. RAWG is fetched live. If that source isn't
-// responding, a popup says so and the board stays on the last list
-// that loaded.
+// the saved catalog, preferring the copy the reminder job writes to
+// Firestore. RAWG is fetched live. If that source isn't responding, a
+// popup says so and the board stays on the last list that loaded.
 //
 // The key below is visible in the page source. That's expected for
 // RAWG's free-tier keys (rate-limited per key, not a secret).
@@ -853,15 +853,27 @@ async function loadCatalogDocument(url) {
   return data && Array.isArray(data.games) && data.games.length ? data : null;
 }
 
-async function loadFirestoreCatalog() {
+async function loadFirestoreCatalog(docId) {
   try {
-    const snap = await getDoc(doc(db, 'catalog', 'upcoming'));
+    const snap = await getDoc(doc(db, 'catalog', docId));
     if (!snap.exists()) return null;
     const data = snap.data();
     return data && Array.isArray(data.games) && data.games.length ? data : null;
   } catch (err) {
     return null;
   }
+}
+
+function todayIsoLocal() {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${now.getFullYear()}-${month}-${day}`;
+}
+
+function upcomingGames(games) {
+  const today = todayIsoLocal();
+  return (games || []).filter((game) => game.date && game.date >= today);
 }
 
 function newerCatalog(a, b) {
@@ -871,7 +883,7 @@ function newerCatalog(a, b) {
 }
 
 function applyGames(games) {
-  GAMES = games;
+  GAMES = upcomingGames(games);
   GENRES = ['All', ...Array.from(new Set(GAMES.map((g) => g.genre || 'Other')))];
   if (!GENRES.includes(activeGenre)) activeGenre = 'All';
   renderAll();
@@ -902,12 +914,15 @@ function closeSourceNotice() {
 }
 
 async function loadSteamList() {
-  const [bundled, remote] = await Promise.all([
+  const [bundled, steamDoc, upcoming] = await Promise.all([
     loadCatalogDocument('catalog.json').catch(() => null),
-    loadFirestoreCatalog()
+    loadFirestoreCatalog('steam'),
+    loadFirestoreCatalog('upcoming')
   ]);
   const steamBundled = bundled && bundled.source !== 'rawg' ? bundled : null;
-  const steamRemote = remote && remote.source === 'steam' ? remote : null;
+  const steamRemote = steamDoc && steamDoc.source !== 'rawg'
+    ? steamDoc
+    : (upcoming && upcoming.source === 'steam' ? upcoming : null);
   const snapshot = newerCatalog(steamBundled, steamRemote);
   if (!snapshot) throw new Error('Steam list unavailable');
   return snapshot.games;

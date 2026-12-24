@@ -3,15 +3,14 @@
 // script running on GitHub's runners, not a Firebase Cloud Function, so
 // none of this requires the Blaze plan.
 //
-// Game data comes from RAWG when that API answers, and from Steam when
-// it doesn't. The resulting list is also published to Firestore so the
-// site can show games during a RAWG outage. Bookmarks store their own
-// name and date as well, so a reminder can still be sent after a game
-// drops out of the current 40-game window.
+// Game data comes from RAWG and Steam. Both lists are published to
+// Firestore so the site can keep showing current dates. Bookmarks store
+// their own name and date as well, so a reminder can still be sent after
+// a game drops out of the current 40-game window.
 
 const admin = require('firebase-admin');
 const nodemailer = require('nodemailer');
-const { buildCatalog } = require('./catalog');
+const { fetchRawgGames, fetchSteamGames } = require('./catalog');
 
 function gamesById(games) {
   return new Map((games || []).map((game) => [String(game.id), game]));
@@ -72,36 +71,57 @@ async function main() {
   const auth = admin.auth();
   const transporter = buildTransporter();
 
-  console.log('Fetching current game catalog...');
-  let catalog = { source: 'none', games: [] };
+  console.log('Fetching current game catalogs...');
+  const fetchedAt = new Date().toISOString();
+  let rawgGames = [];
+  let steamGames = [];
+
   try {
-    catalog = await buildCatalog({ apiKey: process.env.RAWG_API_KEY });
-    console.log(`Loaded ${catalog.games.length} upcoming game(s) from ${catalog.source}.`);
+    rawgGames = await fetchRawgGames(process.env.RAWG_API_KEY);
+    console.log(`Loaded ${rawgGames.length} upcoming RAWG game(s).`);
   } catch (err) {
-    console.error(`Live catalog unavailable: ${err.message}`);
+    console.error(`RAWG catalog unavailable: ${err.message}`);
   }
 
-  if (catalog.games.length) {
-    try {
-      await db.collection('catalog').doc('upcoming').set({
-        source: catalog.source,
-        fetchedAt: catalog.fetchedAt,
-        games: catalog.games
+  try {
+    steamGames = await fetchSteamGames();
+    console.log(`Loaded ${steamGames.length} upcoming Steam game(s).`);
+  } catch (err) {
+    console.error(`Steam catalog unavailable: ${err.message}`);
+  }
+
+  try {
+    if (steamGames.length) {
+      await db.collection('catalog').doc('steam').set({
+        source: 'steam',
+        fetchedAt,
+        games: steamGames
       });
-      if (catalog.source === 'rawg') {
-        await db.collection('catalog').doc('rawg').set({
-          fetchedAt: catalog.fetchedAt,
-          games: catalog.games
-        });
-      }
-    } catch (err) {
-      console.error(`Could not publish the catalog to Firestore: ${err.message}`);
     }
+    if (rawgGames.length) {
+      await db.collection('catalog').doc('rawg').set({
+        fetchedAt,
+        games: rawgGames
+      });
+      await db.collection('catalog').doc('upcoming').set({
+        source: 'rawg',
+        fetchedAt,
+        games: rawgGames
+      });
+    } else if (steamGames.length) {
+      await db.collection('catalog').doc('upcoming').set({
+        source: 'steam',
+        fetchedAt,
+        games: steamGames
+      });
+    }
+  } catch (err) {
+    console.error(`Could not publish the catalog to Firestore: ${err.message}`);
   }
 
-  const games = gamesById(catalog.games);
+  const games = gamesById([...rawgGames, ...steamGames]);
   let rawgCache = new Map();
-  if (catalog.source !== 'rawg') {
+  if (!rawgGames.length) {
     const cached = await db.collection('catalog').doc('rawg').get();
     if (cached.exists) rawgCache = gamesById(cached.data().games);
     if (rawgCache.size) {
@@ -154,7 +174,7 @@ async function main() {
   }
 
   console.log(`Done. Sent ${sent} reminder email(s).`);
-  if (!catalog.games.length && !rawgCache.size && unresolved > 0) {
+  if (!rawgGames.length && !steamGames.length && !rawgCache.size && unresolved > 0) {
     throw new Error(`Could not resolve ${unresolved} bookmark(s) because no game catalog was available.`);
   }
 }
