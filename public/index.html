@@ -3,6 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script>
+  (function () {
+    try {
+      var stored = localStorage.getItem('gamecheckoff.theme');
+      var theme = stored === 'light' || stored === 'dark'
+        ? stored
+        : (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+      document.documentElement.classList.toggle('light', theme === 'light');
+      document.documentElement.style.colorScheme = theme;
+    } catch (e) {}
+  })();
+</script>
 <title>Release Board — Upcoming Game Releases</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -19,7 +31,31 @@
     --purple: #8e7cc3;
     --red: #e5533d;
     --blue: #6fa8db;
+    --card-width: 252px;
+    --card-height: 302px;
+    --on-amber: #1a1200;
+    --art-bg: #0c0e13;
+    --bookmark-bg: rgba(18, 20, 26, 0.55);
   }
+
+  html.light {
+    --bg: #f4f0e6;
+    --panel: #fffdf8;
+    --panel-alt: #ebe6da;
+    --border: #cfc6b4;
+    --text: #1c1914;
+    --text-dim: #6a655c;
+    --amber: #c9840a;
+    --teal: #2b8a87;
+    --purple: #6f5ea8;
+    --red: #c94430;
+    --blue: #3d7eae;
+    --art-bg: #e4ddd0;
+    --bookmark-bg: rgba(28, 25, 20, 0.55);
+  }
+
+  html { color-scheme: dark; }
+  html.light { color-scheme: light; }
 
   * { box-sizing: border-box; }
 
@@ -76,10 +112,37 @@
     font-weight: 500;
   }
 
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
   .account-area {
     display: flex;
     align-items: center;
     gap: 10px;
+  }
+
+  .theme-toggle {
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+  }
+
+  .theme-toggle svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  html:not(.light) .theme-toggle {
+    background: var(--amber);
+    color: var(--on-amber);
+    border-color: var(--amber);
   }
 
   button {
@@ -100,7 +163,7 @@
 
   button.primary {
     background: var(--amber);
-    color: #1a1200;
+    color: var(--on-amber);
     border-color: var(--amber);
   }
   button.primary:hover { background: #ffb84a; }
@@ -120,7 +183,7 @@
 
   /* ---------- layout ---------- */
   main {
-    max-width: 980px;
+    max-width: 1100px;
     margin: 0 auto;
     padding: 24px 28px 80px;
   }
@@ -231,7 +294,7 @@
   }
 
   .tab.active {
-    color: var(--bg);
+    color: var(--on-amber);
     background: var(--amber);
     border-color: var(--amber);
     font-weight: 700;
@@ -255,7 +318,7 @@
     gap: 16px;
     overflow-x: auto;
     scroll-snap-type: x proximity;
-    padding: 4px 4px 12px;
+    padding: 4px 36px 12px;
     scrollbar-width: thin;
     scrollbar-color: var(--border) transparent;
   }
@@ -265,7 +328,13 @@
   .scroller::-webkit-scrollbar-track { background: transparent; }
 
   .card {
-    flex: 0 0 168px;
+    flex: 0 0 var(--card-width);
+    width: var(--card-width);
+    height: var(--card-height);
+    border-radius: 8px;
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    overflow: hidden;
     scroll-snap-align: start;
     display: flex;
     flex-direction: column;
@@ -273,17 +342,21 @@
     cursor: pointer;
   }
 
-  .card:focus-visible .card-art { outline: 2px solid var(--amber); outline-offset: 2px; }
+  .card:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+  .card:hover { background: var(--panel); }
 
   .card-art {
-    width: 168px;
-    height: 168px;
-    border-radius: 8px;
+    width: auto;
+    flex: 1 1 auto;
+    min-height: 0;
+    margin: 0 8px;
+    border-radius: 4px;
     position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
     overflow: hidden;
+    background: var(--art-bg);
   }
 
   .card-art .initials {
@@ -299,30 +372,15 @@
     inset: 0;
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;
+    object-position: center;
   }
-
-  .card-art .status-pill {
-    position: absolute;
-    left: 8px;
-    bottom: 8px;
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 10px;
-    font-weight: 700;
-    padding: 3px 7px;
-    border-radius: 3px;
-    background: rgba(18, 20, 26, 0.55);
-    color: #fff;
-    z-index: 1;
-  }
-
-  .card-art .status-pill.soon { background: var(--red); }
 
   /* ---------- multi-game date card (shared release date) ---------- */
   .card-multi {
-    flex: 0 0 168px;
-    width: 168px;
-    height: 168px;
+    flex: 0 0 var(--card-width);
+    width: var(--card-width);
+    height: var(--card-height);
     border-radius: 8px;
     background: var(--panel-alt);
     border: 1px solid var(--border);
@@ -333,9 +391,9 @@
   }
 
   .multi-date-header {
-    font-size: 11px;
+    font-size: 13px;
     color: var(--amber);
-    padding: 8px 10px 6px;
+    padding: 10px 12px 8px;
     border-bottom: 1px solid var(--border);
     flex: 0 0 auto;
     cursor: pointer;
@@ -354,9 +412,11 @@
   .multi-row {
     flex: 1;
     display: flex;
-    align-items: center;
-    gap: 7px;
-    padding: 0 8px;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: 4px;
+    padding: 6px 8px 8px;
     border-bottom: 1px solid var(--border);
     min-height: 0;
     overflow: hidden;
@@ -366,29 +426,34 @@
   .multi-row.game-row:hover, .multi-row.game-row:focus-visible { background: var(--panel); outline: none; }
 
   .multi-thumb {
-    width: 24px;
-    height: 24px;
-    border-radius: 3px;
-    object-fit: cover;
-    flex: 0 0 auto;
-    background: var(--panel);
+    width: 100%;
+    flex: 1 1 0;
+    min-height: 0;
+    height: 0;
+    border-radius: 4px;
+    object-fit: contain;
+    object-position: center;
+    background: var(--art-bg);
   }
 
   .multi-title {
-    font-size: 11.5px;
-    line-height: 1.25;
+    font-size: 13px;
+    line-height: 1.3;
     overflow: hidden;
     text-overflow: ellipsis;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
+    flex: 0 0 auto;
   }
 
   .multi-row.more-row {
+    flex: 0 0 auto;
     justify-content: center;
     color: var(--text-dim);
     font-family: 'JetBrains Mono', monospace;
     font-size: 11px;
+    padding: 6px 8px;
   }
 
   /* ---------- date popup modal ---------- */
@@ -413,12 +478,13 @@
   .date-modal-row:hover, .date-modal-row:focus-visible { outline: 1px solid var(--border); }
 
   .date-modal-thumb {
-    width: 44px;
-    height: 44px;
+    width: 88px;
+    height: 50px;
     border-radius: 5px;
-    object-fit: cover;
+    object-fit: contain;
+    object-position: center;
     flex: 0 0 auto;
-    background: var(--panel);
+    background: var(--art-bg);
   }
 
   .date-modal-info {
@@ -468,7 +534,7 @@
     align-items: center;
     justify-content: center;
     font-size: 15px;
-    background: rgba(18, 20, 26, 0.55);
+    background: var(--bookmark-bg);
     border: none;
     color: #fff;
   }
@@ -476,22 +542,30 @@
   .card .bookmark-btn.active { color: var(--amber); }
 
   .card-title {
-    margin-top: 9px;
+    margin: 0;
+    padding: 8px 10px 10px;
     font-size: 13px;
     font-weight: 600;
     line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    flex: 0 0 auto;
   }
 
   .card-date {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 11px;
-    color: var(--text-dim);
-    margin-top: 3px;
+    font-size: 13px;
+    color: var(--amber);
+    padding: 10px 12px 8px;
+    flex: 0 0 auto;
   }
 
   .scroll-btn {
     position: absolute;
-    top: 76px;
+    top: 135px;
     width: 32px;
     height: 32px;
     border-radius: 50%;
@@ -502,8 +576,8 @@
     z-index: 2;
     padding: 0;
   }
-  .scroll-btn.left { left: -4px; }
-  .scroll-btn.right { right: -4px; }
+  .scroll-btn.left { left: -20px; }
+  .scroll-btn.right { right: -20px; }
 
   .keyhint {
     font-family: 'JetBrains Mono', monospace;
@@ -550,6 +624,10 @@
     padding: 16px;
   }
 
+  .modal.date-modal {
+    max-width: 420px;
+  }
+
   #imageModalBackdrop { z-index: 60; }
 
   .image-modal img {
@@ -557,7 +635,7 @@
     width: 100%;
     max-height: 72vh;
     object-fit: contain;
-    background: #0c0e13;
+    background: var(--art-bg);
     border-radius: 6px;
   }
 
@@ -634,7 +712,10 @@
     <div class="title">The Game Checkoff</div>
     <div class="sub">Upcoming game releases, sorted by genre</div>
   </div>
-  <div class="account-area" id="accountArea"></div>
+  <div class="header-actions">
+    <button type="button" class="theme-toggle" id="themeToggle" aria-pressed="true" aria-label="Switch to light mode"></button>
+    <div class="account-area" id="accountArea"></div>
+  </div>
 </header>
 
 <main>
@@ -684,7 +765,7 @@
 </div>
 
 <div class="modal-backdrop" id="dateModalBackdrop">
-  <div class="modal">
+  <div class="modal date-modal">
     <h3 id="dateModalTitle">Releasing —</h3>
     <div id="dateModalList" class="date-modal-list"></div>
     <div class="modal-actions" style="justify-content:flex-end;">
@@ -1069,6 +1150,42 @@ function statusFor(game) {
 // ---------------------------------------------------------------
 // Rendering
 // ---------------------------------------------------------------
+const THEME_KEY = 'gamecheckoff.theme';
+
+const THEME_BULB_DARK = `
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path fill="currentColor" d="M12 2.5a6.5 6.5 0 0 0-3.7 11.84c.5.36.8.9.8 1.5V17h5.8v-1.16c0-.6.3-1.14.8-1.5A6.5 6.5 0 0 0 12 2.5z"/>
+    <path fill="currentColor" d="M9.2 18.2h5.6v1.3H9.2zm.7 2h4.2V21.5H9.9z"/>
+    <path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="M12 1v1.1M4.6 4.6l.8.8M19.4 4.6l-.8.8M2.4 12H3.5M20.5 12h1.1"/>
+  </svg>`;
+
+const THEME_BULB_LIGHT = `
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M12 3.2a6 6 0 0 0-3.4 10.92c.46.33.74.84.74 1.4V16.7h5.32v-1.18c0-.56.28-1.07.74-1.4A6 6 0 0 0 12 3.2z"/>
+    <path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" d="M9.4 18.4h5.2M10.2 20.6h3.6"/>
+  </svg>`;
+
+function currentTheme() {
+  return document.documentElement.classList.contains('light') ? 'light' : 'dark';
+}
+
+function applyTheme(theme) {
+  const light = theme === 'light';
+  document.documentElement.classList.toggle('light', light);
+  document.documentElement.style.colorScheme = light ? 'light' : 'dark';
+  const btn = document.getElementById('themeToggle');
+  if (!btn) return;
+  btn.setAttribute('aria-pressed', light ? 'false' : 'true');
+  btn.setAttribute('aria-label', light ? 'Switch to dark mode' : 'Switch to light mode');
+  btn.innerHTML = light ? THEME_BULB_LIGHT : THEME_BULB_DARK;
+}
+
+function toggleTheme() {
+  const next = currentTheme() === 'dark' ? 'light' : 'dark';
+  try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+  applyTheme(next);
+}
+
 function renderClock() {
   const el = document.getElementById('clockTime');
   if (!el) return;
@@ -1163,7 +1280,7 @@ async function toggleBookmark(id) {
   }
 }
 
-const CARD_STEP = 184; // card width (168) + gap (16)
+const CARD_STEP = 268; // card width (252) + gap (16)
 
 // Groups games by exact release date, sorted chronologically.
 function groupGamesByDate(games) {
@@ -1178,7 +1295,6 @@ function groupGamesByDate(games) {
 }
 
 function buildSingleGameCard(game) {
-  const status = statusFor(game);
   const c1 = colorForGenre(game.genre);
 
   const card = document.createElement('div');
@@ -1186,16 +1302,15 @@ function buildSingleGameCard(game) {
   card.tabIndex = 0;
 
   const artInner = game.image
-    ? `<img class="cover" src="${escapeHtml(game.image)}" alt="" loading="lazy">`
+    ? `<img class="cover" src="${escapeHtml(displayImageUrl(game.image))}" alt="" loading="lazy">`
     : `<span class="initials">${escapeHtml(initialsFor(game.name))}</span>`;
 
   card.innerHTML = `
-    <div class="card-art" style="background:${c1}">
+    <div class="card-date mono">${formatCardDate(game)}</div>
+    <div class="card-art"${game.image ? '' : ` style="background:${c1}"`}>
       ${artInner}
-      <span class="status-pill ${status.cls === 'soon' ? 'soon' : ''}">${escapeHtml(status.text)}</span>
     </div>
     <div class="card-title">${escapeHtml(game.name)}</div>
-    <div class="card-date mono">${formatCardDate(game)}</div>
   `;
 
   const bookmarkBtn = document.createElement('button');
@@ -1214,7 +1329,7 @@ function buildSingleGameCard(game) {
 
 function buildMultiGameCard(dateGroup) {
   const { date, games } = dateGroup;
-  const shown = games.slice(0, 3);
+  const shown = games.slice(0, 2);
   const remaining = games.length - shown.length;
 
   const card = document.createElement('div');
@@ -1242,7 +1357,7 @@ function buildMultiGameCard(dateGroup) {
     row.setAttribute('role', 'button');
     row.title = 'View full image';
     row.innerHTML = game.image
-      ? `<img class="multi-thumb" src="${escapeHtml(game.image)}" alt="" loading="lazy">`
+      ? `<img class="multi-thumb" src="${escapeHtml(displayImageUrl(game.image))}" alt="" loading="lazy">`
       : `<span class="multi-thumb" style="background:${colorForGenre(game.genre)}"></span>`;
     const title = document.createElement('span');
     title.className = 'multi-title';
@@ -1311,7 +1426,7 @@ function renderDateModalList(games) {
     row.title = 'View full image';
 
     const thumbHtml = game.image
-      ? `<img class="date-modal-thumb" src="${escapeHtml(game.image)}" alt="" loading="lazy">`
+      ? `<img class="date-modal-thumb" src="${escapeHtml(displayImageUrl(game.image))}" alt="" loading="lazy">`
       : `<span class="date-modal-thumb" style="display:inline-block;background:${colorForGenre(game.genre)}"></span>`;
 
     row.innerHTML = `
@@ -1350,10 +1465,14 @@ function closeDateModal() {
   document.getElementById('dateModalBackdrop').classList.remove('open');
 }
 
+function displayImageUrl(url) {
+  if (!url) return null;
+  return url.replace(/\/media\/resize\/\d+\/-\//, '/media/');
+}
+
 function fullImageUrl(url) {
   if (!url) return null;
-  if (url.includes('capsule_231x87')) return url.replace('capsule_231x87', 'capsule_616x353');
-  return url.replace(/\/media\/resize\/\d+\/-\//, '/media/');
+  return displayImageUrl(url);
 }
 
 function openImageModal(game) {
@@ -1562,6 +1681,16 @@ document.addEventListener('keydown', (e) => {
 // needed); onAuthStateChanged fires once on load with whoever was
 // already signed in, then again on every sign-in/out.
 // ---------------------------------------------------------------
+applyTheme(currentTheme());
+document.getElementById('themeToggle').onclick = toggleTheme;
+window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', (e) => {
+  try {
+    const stored = localStorage.getItem(THEME_KEY);
+    if (stored === 'light' || stored === 'dark') return;
+  } catch (err) {}
+  applyTheme(e.matches ? 'light' : 'dark');
+});
+
 renderAll(); // draw the shell immediately while the catalog loads
 setInterval(renderClock, 1000);
 

@@ -200,6 +200,7 @@ async function attachSteamGenres(games) {
           } else {
             const genre = app.genres && app.genres[0];
             if (genre && genre.description) game.genre = genre.description;
+            if (app.header_image) game.image = app.header_image;
           }
         }
       } catch (err) {
