@@ -321,6 +321,19 @@
     padding: 4px 36px 12px;
     scrollbar-width: thin;
     scrollbar-color: var(--border) transparent;
+    cursor: grab;
+    touch-action: pan-y;
+    user-select: none;
+  }
+
+  .scroller.dragging {
+    cursor: grabbing;
+    scroll-snap-type: none;
+  }
+
+  .scroller img {
+    -webkit-user-drag: none;
+    user-drag: none;
   }
 
   .scroller::-webkit-scrollbar { height: 6px; }
@@ -733,7 +746,7 @@
     </div>
   </div>
   <div class="tabs" id="genreTabs"></div>
-  <p class="keyhint"><kbd>←</kbd> <kbd>→</kbd> to scroll through games</p>
+  <p class="keyhint"><kbd>←</kbd> <kbd>→</kbd> or drag to scroll through games</p>
   <div class="scroller-wrap">
     <button class="scroll-btn left" id="scrollLeftBtn" aria-label="Scroll left">‹</button>
     <div id="board" class="scroller"></div>
@@ -1412,6 +1425,107 @@ function scrollBoard(direction) {
   board.scrollBy({ left: direction * CARD_STEP * 2, behavior: 'smooth' });
 }
 
+function enableBoardDrag() {
+  const board = document.getElementById('board');
+  const DRAG_THRESHOLD = 8;
+  let pointerId = null;
+  let startX = 0;
+  let startY = 0;
+  let startScroll = 0;
+  let lastX = 0;
+  let lastT = 0;
+  let velocity = 0;
+  let dragging = false;
+  let suppressClick = false;
+  let momentumId = 0;
+
+  function stopMomentum() {
+    if (momentumId) cancelAnimationFrame(momentumId);
+    momentumId = 0;
+  }
+
+  function startMomentum() {
+    stopMomentum();
+    let speed = velocity;
+    let prev = performance.now();
+    function step(now) {
+      const dt = Math.min(32, now - prev);
+      prev = now;
+      if (Math.abs(speed) < 0.02) {
+        momentumId = 0;
+        return;
+      }
+      board.scrollLeft -= speed * dt;
+      speed *= Math.pow(0.95, dt / 16);
+      momentumId = requestAnimationFrame(step);
+    }
+    momentumId = requestAnimationFrame(step);
+  }
+
+  function endDrag(e) {
+    if (pointerId !== e.pointerId) return;
+    const wasDragging = dragging;
+    pointerId = null;
+    dragging = false;
+    board.classList.remove('dragging');
+    if (board.hasPointerCapture && board.hasPointerCapture(e.pointerId)) {
+      board.releasePointerCapture(e.pointerId);
+    }
+    if (wasDragging) {
+      suppressClick = true;
+      if (performance.now() - lastT < 80) startMomentum();
+    }
+  }
+
+  board.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    stopMomentum();
+    suppressClick = false;
+    pointerId = e.pointerId;
+    startX = e.clientX;
+    startY = e.clientY;
+    startScroll = board.scrollLeft;
+    lastX = e.clientX;
+    lastT = performance.now();
+    velocity = 0;
+    dragging = false;
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (pointerId !== e.pointerId) return;
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+    if (!dragging) {
+      if (Math.abs(dx) < DRAG_THRESHOLD && Math.abs(dy) < DRAG_THRESHOLD) return;
+      if (Math.abs(dy) > Math.abs(dx)) {
+        pointerId = null;
+        return;
+      }
+      dragging = true;
+      board.classList.add('dragging');
+      try { board.setPointerCapture(e.pointerId); } catch (_) {}
+    }
+    e.preventDefault();
+    const now = performance.now();
+    const dt = Math.max(1, now - lastT);
+    velocity = Math.max(-2.4, Math.min(2.4, (e.clientX - lastX) / dt));
+    lastX = e.clientX;
+    lastT = now;
+    board.scrollLeft = startScroll - dx;
+  });
+
+  window.addEventListener('pointerup', endDrag);
+  window.addEventListener('pointercancel', endDrag);
+
+  board.addEventListener('click', (e) => {
+    if (!suppressClick) return;
+    e.preventDefault();
+    e.stopPropagation();
+  }, true);
+
+  board.addEventListener('dragstart', (e) => e.preventDefault());
+}
+
 // ---------------------------------------------------------------
 // Date popup (shown when a shared-date card is clicked — lists up to
 // 10 games for that date, each with its own bookmark toggle)
@@ -1472,7 +1586,7 @@ function displayImageUrl(url) {
 
 function fullImageUrl(url) {
   if (!url) return null;
-  return displayImageUrl(url);
+  return displayImageUrl(url).replace(/\/header\.jpg(?=$|\?)/, '/header_2x.jpg');
 }
 
 function openImageModal(game) {
@@ -1484,7 +1598,8 @@ function openImageModal(game) {
   if (full) {
     img.alt = game.name;
     img.onerror = () => {
-      if (game.image && img.src !== game.image) img.src = game.image;
+      const fallback = displayImageUrl(game.image);
+      if (fallback && img.src !== fallback) img.src = fallback;
     };
     img.src = full;
   }
@@ -1655,6 +1770,7 @@ document.getElementById('confirmModal').onclick = async () => {
 // ---------------------------------------------------------------
 document.getElementById('scrollLeftBtn').onclick = () => scrollBoard(-1);
 document.getElementById('scrollRightBtn').onclick = () => scrollBoard(1);
+enableBoardDrag();
 
 document.addEventListener('keydown', (e) => {
   const modalOpen = document.getElementById('modalBackdrop').classList.contains('open');
