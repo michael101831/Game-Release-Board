@@ -258,7 +258,7 @@
     font-style: italic;
   }
 
-  /* ---------- genre tabs ---------- */
+  /* ---------- genre filter ---------- */
   .source-row {
     display: flex;
     align-items: center;
@@ -308,6 +308,112 @@
     margin-right: 6px;
   }
 
+  .genre-filter {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+
+  .genre-multiselect {
+    position: relative;
+    min-width: 220px;
+    max-width: 100%;
+  }
+
+  .genre-select {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    padding: 7px 28px 7px 12px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--text);
+    min-width: 220px;
+    max-width: 100%;
+    width: 100%;
+    cursor: pointer;
+    text-align: left;
+    position: relative;
+  }
+
+  .genre-select::after {
+    content: '▾';
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-dim);
+  }
+
+  .genre-select:focus-visible {
+    outline: 1px solid var(--amber);
+    outline-offset: 2px;
+  }
+
+  .genre-menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    z-index: 20;
+    min-width: 100%;
+    max-height: min(320px, 50vh);
+    overflow-y: auto;
+    padding: 6px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--panel);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  }
+
+  .genre-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 7px 8px;
+    border: 0;
+    border-radius: 3px;
+    background: transparent;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .genre-option:hover,
+  .genre-option:focus-visible {
+    background: var(--panel-alt);
+    outline: none;
+  }
+
+  .genre-option.active {
+    color: var(--amber);
+    font-weight: 700;
+  }
+
+  .genre-check {
+    width: 14px;
+    height: 14px;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    line-height: 1;
+    color: var(--on-amber);
+    background: var(--panel-alt);
+  }
+
+  .genre-option.active .genre-check {
+    background: var(--amber);
+    border-color: var(--amber);
+  }
+
   /* ---------- board: horizontal scroller of square cards ---------- */
   .scroller-wrap {
     position: relative;
@@ -317,7 +423,6 @@
     display: flex;
     gap: 16px;
     overflow-x: auto;
-    scroll-snap-type: x proximity;
     padding: 4px 36px 12px;
     scrollbar-width: thin;
     scrollbar-color: var(--border) transparent;
@@ -328,7 +433,6 @@
 
   .scroller.dragging {
     cursor: grabbing;
-    scroll-snap-type: none;
   }
 
   .scroller img {
@@ -348,7 +452,6 @@
     background: var(--panel-alt);
     border: 1px solid var(--border);
     overflow: hidden;
-    scroll-snap-align: start;
     display: flex;
     flex-direction: column;
     outline: none;
@@ -400,7 +503,6 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    scroll-snap-align: start;
   }
 
   .multi-date-header {
@@ -410,6 +512,7 @@
     border-bottom: 1px solid var(--border);
     flex: 0 0 auto;
     cursor: pointer;
+    white-space: nowrap;
   }
   .multi-date-header:hover, .multi-date-header:focus-visible {
     background: var(--panel);
@@ -574,6 +677,7 @@
     color: var(--amber);
     padding: 10px 12px 8px;
     flex: 0 0 auto;
+    white-space: nowrap;
   }
 
   .scroll-btn {
@@ -663,6 +767,26 @@
   .image-modal h3 { margin-bottom: 2px; }
   .image-modal p { margin: 0; }
 
+  .image-modal-stores {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    margin: 6px 0 4px;
+  }
+
+  .image-modal-stores:empty { display: none; }
+
+  .image-modal-stores a {
+    color: var(--teal);
+    font-size: 13px;
+    text-decoration: none;
+  }
+
+  .image-modal-stores a:hover,
+  .image-modal-stores a:focus-visible {
+    text-decoration: underline;
+  }
+
   .modal h3 {
     margin: 0 0 6px;
     font-family: 'JetBrains Mono', monospace;
@@ -745,7 +869,13 @@
       <button type="button" class="tab" data-source="rawg">RAWG</button>
     </div>
   </div>
-  <div class="tabs" id="genreTabs"></div>
+  <div class="genre-filter">
+    <span class="source-label mono" id="genreFilterLabel">Genre</span>
+    <div class="genre-multiselect" id="genreFilter">
+      <button type="button" class="genre-select" id="genreFilterBtn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="genreFilterLabel genreFilterBtn">All genres</button>
+      <div class="genre-menu" id="genreMenu" hidden role="listbox" aria-multiselectable="true" aria-labelledby="genreFilterLabel"></div>
+    </div>
+  </div>
   <p class="keyhint"><kbd>←</kbd> <kbd>→</kbd> or drag to scroll through games</p>
   <div class="scroller-wrap">
     <button class="scroll-btn left" id="scrollLeftBtn" aria-label="Scroll left">‹</button>
@@ -803,6 +933,7 @@
     <div class="image-modal-caption">
       <div>
         <h3 id="imageModalTitle"></h3>
+        <div id="imageModalStores" class="image-modal-stores"></div>
         <p id="imageModalMeta" class="mono"></p>
       </div>
       <button class="ghost" id="imageModalClose">Close</button>
@@ -929,9 +1060,17 @@ async function fetchGamesFromRAWG() {
           id: String(g.id), // RAWG's numeric id, shared as-is with the reminder script
           name: g.name,
           date: g.released, // 'YYYY-MM-DD'
-          platform: (g.platforms || []).slice(0, 3).map((p) => p.platform.name).join(', ') || 'Platform TBA',
+          platform: (g.platforms || []).map((p) => p.platform.name).join(', ') || 'Platform TBA',
           genre: (g.genres && g.genres[0] && g.genres[0].name) || 'Other',
-          image: g.background_image || null
+          genres: ((g.genres || []).map((entry) => entry.name).filter(Boolean).length
+            ? (g.genres || []).map((entry) => entry.name).filter(Boolean)
+            : ['Other']),
+          image: g.background_image || null,
+          slug: g.slug || null,
+          stores: (g.stores || []).map((entry) => ({
+            id: entry.store && entry.store.id,
+            name: entry.store && entry.store.name
+          })).filter((store) => store.id && store.name)
         });
       });
     if (!data.next) break;
@@ -976,10 +1115,84 @@ function newerCatalog(a, b) {
   return String(a.fetchedAt || '') >= String(b.fetchedAt || '') ? a : b;
 }
 
+const SKIP_GENRES = new Set(['Sexual Content', 'Nudity', 'Violent', 'Gore']);
+
+function uniqueGenres(names) {
+  const seen = new Set();
+  const genres = [];
+  (names || []).forEach((name) => {
+    const genre = String(name || '').trim();
+    if (!genre || SKIP_GENRES.has(genre) || seen.has(genre)) return;
+    seen.add(genre);
+    genres.push(genre);
+  });
+  return genres;
+}
+
+function genresOf(game) {
+  const listed = uniqueGenres(game && game.genres);
+  if (listed.length) return listed;
+  return uniqueGenres([(game && game.genre) || 'Other']);
+}
+
+function selectedGenres() {
+  return activeGenres.filter((genre) => GENRES.includes(genre));
+}
+
+function gameMatchesGenres(game) {
+  const selected = selectedGenres();
+  if (!selected.length) return true;
+  return selected.some((genre) => genresOf(game).includes(genre));
+}
+
+function genreFilterLabel() {
+  const selected = selectedGenres();
+  if (!selected.length) return 'All genres';
+  if (selected.length <= 2) return selected.join(', ');
+  return `${selected.length} genres`;
+}
+
+async function enrichSteamGenres(games) {
+  const pending = (games || []).filter((game) =>
+    String(game.id || '').startsWith('steam-') && !(Array.isArray(game.genres) && game.genres.length)
+  );
+  if (!pending.length) return games;
+
+  async function worker() {
+    while (pending.length) {
+      const game = pending.shift();
+      const appId = String(game.id).slice('steam-'.length);
+      try {
+        const res = await fetch(
+          `https://store.steampowered.com/api/appdetails?appids=${appId}&cc=us&l=english`
+        );
+        if (!res.ok) continue;
+        const data = await res.json();
+        const app = data[appId] && data[appId].data;
+        const names = uniqueGenres((app && app.genres || []).map((entry) => entry.description));
+        if (names.length) {
+          game.genres = names;
+          game.genre = names[0];
+        }
+      } catch (err) {
+        // A missing extra genre still leaves the game on the board.
+      }
+    }
+  }
+
+  await Promise.all(Array.from({ length: 5 }, () => worker()));
+  return games;
+}
+
 function applyGames(games) {
-  GAMES = upcomingGames(games);
-  GENRES = ['All', ...Array.from(new Set(GAMES.map((g) => g.genre || 'Other')))];
-  if (!GENRES.includes(activeGenre)) activeGenre = 'All';
+  GAMES = upcomingGames(games).map((game) => {
+    const genres = genresOf(game);
+    return { ...game, genres, genre: genres[0] || 'Other' };
+  });
+  const found = new Set();
+  GAMES.forEach((game) => genresOf(game).forEach((genre) => found.add(genre)));
+  GENRES = ['All', ...Array.from(found).sort((a, b) => a.localeCompare(b))];
+  activeGenres = selectedGenres();
   renderAll();
 }
 
@@ -1019,7 +1232,7 @@ async function loadSteamList() {
     : (upcoming && upcoming.source === 'steam' ? upcoming : null);
   const snapshot = newerCatalog(steamBundled, steamRemote);
   if (!snapshot) throw new Error('Steam list unavailable');
-  return snapshot.games;
+  return enrichSteamGenres(snapshot.games);
 }
 
 async function selectSource(source) {
@@ -1032,7 +1245,8 @@ async function selectSource(source) {
       loadedLists[source] = source === 'rawg' ? await fetchGamesFromRAWG() : await loadSteamList();
     }
     activeSource = source;
-    activeGenre = 'All';
+    activeGenres = [];
+    genreMenuOpen = false;
     applyGames(loadedLists[source]);
   } catch (err) {
     console.warn(`Could not load ${source}:`, err && err.message);
@@ -1057,7 +1271,8 @@ function colorForGenre(genre) {
 let GAMES = [];
 let GENRES = ['All'];
 
-let activeGenre = 'All';
+let activeGenres = [];
+let genreMenuOpen = false;
 let currentUser = null;         // Firebase Auth User object, or null
 let userProfile = null;         // { reminderDays } from Firestore, once signed in
 let bookmarkIds = [];
@@ -1143,7 +1358,7 @@ function daysUntil(dateStr) {
 
 function formatCardDate(game) {
   const d = new Date(game.date + 'T00:00:00');
-  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
 }
 
 function initialsFor(name) {
@@ -1236,21 +1451,64 @@ function renderAccountArea() {
   renderClock();
 }
 
+function setGenreMenuOpen(open) {
+  genreMenuOpen = open;
+  const btn = document.getElementById('genreFilterBtn');
+  const menu = document.getElementById('genreMenu');
+  if (!btn || !menu) return;
+  btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  menu.hidden = !open;
+}
+
+function toggleGenre(genre) {
+  if (genre === 'All') {
+    activeGenres = [];
+  } else if (activeGenres.includes(genre)) {
+    activeGenres = activeGenres.filter((item) => item !== genre);
+  } else {
+    activeGenres = [...activeGenres, genre].sort((a, b) => a.localeCompare(b));
+  }
+  renderBoard();
+}
+
 function renderTabs() {
-  const tabs = document.getElementById('genreTabs');
-  tabs.innerHTML = '';
-  GENRES.forEach(genre => {
-    const tab = document.createElement('div');
-    tab.className = 'tab' + (activeGenre === genre ? ' active' : '');
-    if (genre !== 'All') {
-      const dot = document.createElement('span');
-      dot.className = 'dot';
-      dot.style.background = colorForGenre(genre);
-      tab.appendChild(dot);
-    }
-    tab.appendChild(document.createTextNode(genre));
-    tab.onclick = () => { activeGenre = genre; renderBoard(); };
-    tabs.appendChild(tab);
+  const btn = document.getElementById('genreFilterBtn');
+  const menu = document.getElementById('genreMenu');
+  btn.textContent = genreFilterLabel();
+  btn.setAttribute('aria-expanded', genreMenuOpen ? 'true' : 'false');
+  menu.hidden = !genreMenuOpen;
+  menu.innerHTML = '';
+  GENRES.forEach((genre) => {
+    const selected = genre === 'All' ? activeGenres.length === 0 : activeGenres.includes(genre);
+    const option = document.createElement('button');
+    option.type = 'button';
+    option.className = 'genre-option' + (selected ? ' active' : '');
+    option.setAttribute('role', 'option');
+    option.setAttribute('aria-selected', selected ? 'true' : 'false');
+    const check = document.createElement('span');
+    check.className = 'genre-check';
+    check.textContent = selected ? '✓' : '';
+    option.appendChild(check);
+    option.appendChild(document.createTextNode(genre === 'All' ? 'All genres' : genre));
+    option.onclick = (event) => {
+      event.stopPropagation();
+      toggleGenre(genre);
+    };
+    menu.appendChild(option);
+  });
+}
+
+function enableGenreFilter() {
+  const wrap = document.getElementById('genreFilter');
+  const btn = document.getElementById('genreFilterBtn');
+  btn.onclick = (event) => {
+    event.stopPropagation();
+    setGenreMenuOpen(!genreMenuOpen);
+  };
+  document.addEventListener('click', (event) => {
+    if (!genreMenuOpen) return;
+    if (wrap.contains(event.target)) return;
+    setGenreMenuOpen(false);
   });
 }
 
@@ -1399,7 +1657,7 @@ function renderBoard() {
   const board = document.getElementById('board');
   board.innerHTML = '';
 
-  const filtered = GAMES.filter(g => activeGenre === 'All' || g.genre === activeGenre);
+  const filtered = GAMES.filter((g) => gameMatchesGenres(g));
   const groups = groupGamesByDate(filtered);
 
   if (groups.length === 0) {
@@ -1407,7 +1665,9 @@ function renderBoard() {
     empty.className = 'empty-note';
     empty.textContent = GAMES.length === 0
       ? "Couldn't load upcoming games right now. Try refreshing in a few minutes."
-      : 'No upcoming games in this genre right now.';
+      : (selectedGenres().length > 1
+        ? 'No upcoming games in these genres right now.'
+        : 'No upcoming games in this genre right now.');
     board.appendChild(empty);
     return;
   }
@@ -1524,6 +1784,20 @@ function enableBoardDrag() {
   }, true);
 
   board.addEventListener('dragstart', (e) => e.preventDefault());
+
+  const onWheel = (e) => {
+    if (e.ctrlKey) return;
+    const raw = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    if (!raw) return;
+    const delta = e.deltaMode === 1 ? raw * 16 : e.deltaMode === 2 ? raw * board.clientWidth : raw;
+    const maxScroll = board.scrollWidth - board.clientWidth;
+    if (maxScroll <= 0) return;
+    const next = Math.max(0, Math.min(maxScroll, board.scrollLeft + delta));
+    if (next === board.scrollLeft) return;
+    e.preventDefault();
+    board.scrollLeft = next;
+  };
+  board.parentElement.addEventListener('wheel', onWheel, { passive: false });
 }
 
 // ---------------------------------------------------------------
@@ -1589,10 +1863,163 @@ function fullImageUrl(url) {
   return displayImageUrl(url).replace(/\/header\.jpg(?=$|\?)/, '/header_2x.jpg');
 }
 
+const RAWG_STORE_NAMES = {
+  1: 'Steam',
+  2: 'Xbox Store',
+  3: 'PlayStation Store',
+  4: 'App Store',
+  5: 'GOG',
+  6: 'Nintendo Store',
+  7: 'Xbox 360 Store',
+  8: 'Google Play',
+  9: 'itch.io',
+  11: 'Epic Games'
+};
+const rawgStoreLinkCache = new Map();
+let imageModalGameId = null;
+
+function safeHttpUrl(url) {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.href : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+function steamStoreUrl(game) {
+  const match = String(game && game.id || '').match(/^steam-(\d+)$/);
+  return match ? `https://store.steampowered.com/app/${match[1]}/` : null;
+}
+
+function renderStoreLinks(links) {
+  const wrap = document.getElementById('imageModalStores');
+  wrap.innerHTML = '';
+  links.forEach((link) => {
+    const href = safeHttpUrl(link.url);
+    if (!href || !link.name) return;
+    const a = document.createElement('a');
+    a.href = href;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.textContent = link.name;
+    wrap.appendChild(a);
+  });
+}
+
+async function loadRawgStoreLinks(game) {
+  if (rawgStoreLinkCache.has(game.id)) return rawgStoreLinkCache.get(game.id);
+  const res = await fetch(`https://api.rawg.io/api/games/${encodeURIComponent(game.id)}/stores?key=${RAWG_API_KEY}`, {
+    signal: AbortSignal.timeout(12000)
+  });
+  if (!res.ok) throw new Error(`RAWG stores responded with ${res.status}`);
+  const data = await res.json();
+  const links = (data.results || []).map((entry) => ({
+    name: RAWG_STORE_NAMES[entry.store_id] || 'Store',
+    url: entry.url
+  })).filter((link) => safeHttpUrl(link.url));
+  rawgStoreLinkCache.set(game.id, links);
+  return links;
+}
+
+async function renderImageModalStores(game) {
+  const steamUrl = steamStoreUrl(game);
+  if (steamUrl) {
+    renderStoreLinks([{ name: 'Steam', url: steamUrl }]);
+    return;
+  }
+
+  renderStoreLinks([]);
+  try {
+    const links = await loadRawgStoreLinks(game);
+    if (imageModalGameId !== game.id) return;
+    renderStoreLinks(links);
+  } catch (_) {
+    if (imageModalGameId !== game.id) return;
+    renderStoreLinks([]);
+  }
+}
+
+const CONSOLE_PLATFORM = /playstation|xbox|nintendo|switch|\bwii\b|psp|vita|sega|dreamcast|stadia/i;
+const rawgPlatformCache = new Map();
+
+function normalizeGameName(name) {
+  return String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+function daysBetween(a, b) {
+  if (!a || !b) return Infinity;
+  return Math.abs(new Date(a + 'T00:00:00') - new Date(b + 'T00:00:00')) / 86400000;
+}
+
+function mergeConsolePlatforms(basePlatform, rawgPlatforms) {
+  const parts = String(basePlatform || '').split(',').map((part) => part.trim()).filter(Boolean);
+  const seen = new Set(parts.map((part) => part.toLowerCase()));
+  (rawgPlatforms || []).forEach((name) => {
+    if (!CONSOLE_PLATFORM.test(name)) return;
+    const key = name.toLowerCase();
+    if (seen.has(key)) return;
+    parts.push(name);
+    seen.add(key);
+  });
+  return parts.join(', ') || basePlatform || 'Platform TBA';
+}
+
+function setImageModalMeta(game, platform) {
+  document.getElementById('imageModalMeta').textContent = `${formatCardDate(game)} · ${platform || 'Platform TBA'}`;
+}
+
+async function lookupRawgPlatforms(game) {
+  if (rawgPlatformCache.has(game.id)) return rawgPlatformCache.get(game.id);
+  const res = await fetch(`https://api.rawg.io/api/games?key=${RAWG_API_KEY}&search=${encodeURIComponent(game.name)}&page_size=10`, {
+    signal: AbortSignal.timeout(12000)
+  });
+  if (!res.ok) throw new Error(`RAWG search responded with ${res.status}`);
+  const data = await res.json();
+  const want = normalizeGameName(game.name);
+  const candidates = (data.results || []).filter((entry) => normalizeGameName(entry.name) === want);
+  let match = candidates.find((entry) => entry.released === game.date)
+    || candidates.find((entry) => daysBetween(entry.released, game.date) <= 7)
+    || null;
+
+  const steamId = String(game.id || '').match(/^steam-(\d+)$/);
+  if (match && steamId) {
+    try {
+      const storesRes = await fetch(`https://api.rawg.io/api/games/${encodeURIComponent(match.id)}/stores?key=${RAWG_API_KEY}`, {
+        signal: AbortSignal.timeout(12000)
+      });
+      if (storesRes.ok) {
+        const stores = await storesRes.json();
+        const steamStore = (stores.results || []).find((entry) => entry.store_id === 1 && entry.url);
+        if (steamStore && !steamStore.url.includes(`/app/${steamId[1]}`)) match = null;
+      }
+    } catch (_) {}
+  }
+
+  const platforms = match ? (match.platforms || []).map((entry) => entry.platform && entry.platform.name).filter(Boolean) : [];
+  rawgPlatformCache.set(game.id, platforms);
+  return platforms;
+}
+
+async function renderImageModalPlatforms(game) {
+  const base = game.platform || 'Platform TBA';
+  setImageModalMeta(game, base);
+  if (!String(game.id || '').startsWith('steam-')) return;
+  try {
+    const rawgPlatforms = await lookupRawgPlatforms(game);
+    if (imageModalGameId !== game.id) return;
+    const merged = mergeConsolePlatforms(base, rawgPlatforms);
+    game.platform = merged;
+    setImageModalMeta(game, merged);
+  } catch (_) {}
+}
+
 function openImageModal(game) {
   const img = document.getElementById('imageModalImg');
+  imageModalGameId = game.id;
   document.getElementById('imageModalTitle').textContent = game.name;
-  document.getElementById('imageModalMeta').textContent = `${formatCardDate(game)} · ${game.platform || 'Platform TBA'}`;
+  renderImageModalPlatforms(game);
+  renderImageModalStores(game);
   const full = fullImageUrl(game.image);
   img.hidden = !full;
   if (full) {
@@ -1608,8 +2035,10 @@ function openImageModal(game) {
 
 function closeImageModal() {
   const img = document.getElementById('imageModalImg');
+  imageModalGameId = null;
   img.onerror = null;
   img.removeAttribute('src');
+  document.getElementById('imageModalStores').innerHTML = '';
   document.getElementById('imageModalBackdrop').classList.remove('open');
 }
 
@@ -1771,6 +2200,7 @@ document.getElementById('confirmModal').onclick = async () => {
 document.getElementById('scrollLeftBtn').onclick = () => scrollBoard(-1);
 document.getElementById('scrollRightBtn').onclick = () => scrollBoard(1);
 enableBoardDrag();
+enableGenreFilter();
 
 document.addEventListener('keydown', (e) => {
   const modalOpen = document.getElementById('modalBackdrop').classList.contains('open');
@@ -1783,6 +2213,7 @@ document.addEventListener('keydown', (e) => {
     if (imageOpen) { closeImageModal(); return; }
     if (dateOpen) { closeDateModal(); return; }
     if (noticeOpen) { closeSourceNotice(); return; }
+    if (genreMenuOpen) { setGenreMenuOpen(false); return; }
   }
 
   if (modalOpen || dateOpen || imageOpen || noticeOpen || typing) return;

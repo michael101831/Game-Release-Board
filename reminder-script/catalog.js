@@ -105,6 +105,9 @@ function mapRawgGame(game) {
     date: game.released,
     platform: (game.platforms || []).slice(0, 3).map((p) => p.platform.name).join(', ') || 'Platform TBA',
     genre: (game.genres && game.genres[0] && game.genres[0].name) || 'Other',
+    genres: ((game.genres || []).map((entry) => entry.name).filter(Boolean).length
+      ? (game.genres || []).map((entry) => entry.name).filter(Boolean)
+      : ['Other']),
     image: game.background_image || null
   };
 }
@@ -167,6 +170,7 @@ function parseSteamHtml(html) {
       date,
       platform: platforms.join(', ') || 'PC',
       genre: 'Other',
+      genres: ['Other'],
       image: decodeEntities(match[4]),
       tagIds: parseIdList(match[2]),
       descriptorIds: parseIdList(match[3])
@@ -198,8 +202,13 @@ async function attachSteamGenres(games) {
           if (hasSexualDescriptors(descriptors) || isNsfwName(app.name)) {
             game.nsfw = true;
           } else {
-            const genre = app.genres && app.genres[0];
-            if (genre && genre.description) game.genre = genre.description;
+            const genres = (app.genres || [])
+              .map((entry) => entry && entry.description)
+              .filter((name) => name && !['Sexual Content', 'Nudity', 'Violent', 'Gore'].includes(name));
+            if (genres.length) {
+              game.genres = genres;
+              game.genre = genres[0];
+            }
             if (app.header_image) game.image = app.header_image;
           }
         }
